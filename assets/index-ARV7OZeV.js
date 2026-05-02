@@ -1,188 +1,47 @@
 const root = document.getElementById('root');
-
-const initialTasks = [
-  { id: 'entrance', title: 'Входная зона и ресепшен', zone: '1 этаж', time: '09:00', done: true },
-  { id: 'kitchen', title: 'Кухня и кофейная станция', zone: 'Общее', time: '11:00', done: false },
-  { id: 'meeting', title: 'Переговорные комнаты', zone: '2 этаж', time: '14:00', done: false },
-  { id: 'washrooms', title: 'Санузлы и расходники', zone: 'Все этажи', time: '16:30', done: false }
+const TEAM = ['Евгений', 'Алексей', 'Дмитрий', 'Алексей У', 'Евгений У'];
+const DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const ZONES = [
+  {name:'1. Логово (ПК 1-2)', pcs:[1,2], tasks:[['Поверхностная уборка столов и вынос мусора','Любая'],['Глубокая чистка ковров мыши','Ночь'],['Очистка системных блоков от пыли','День']]},
+  {name:'2. Оперативный зал (ПК 3-21)', pcs:[3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,21], tasks:[['Протирка мониторов без разводов','Любая'],['Чистка клавиатур от пыли и крошек','Ночь'],['Очистка сенсоров и глайдов мышек','День'],['Дезинфекция кресел','Ночь'],['Протирка столов и выравнивание ковров','Любая']]},
+  {name:'3. Командный штаб (ПК 24-28)', pcs:[24,25,26,27,28], tasks:[['Глубокая очистка столов и подставок','Любая'],['Проверка исправности всех разъемов','День'],['Влажная уборка диванов и кресел','Ночь'],['Удаление отпечатков со стеклянных панелей','Любая']]},
+  {name:'4. Капсула 1 (ПК 29)', pcs:[29], tasks:[['Полная сухая и влажная уборка ковролина','День'],['Протирка внутренних стен и полок','Ночь'],['Глубокая очистка игровой поверхности','Любая']]},
+  {name:'5. Капсула 2 (ПК 30)', pcs:[30], tasks:[['Полная сухая и влажная уборка ковролина','День'],['Протирка внутренних стен и полок','Ночь'],['Глубокая очистка игровой поверхности','Любая']]},
+  {name:'6. Ресепшн / Админ-стойка', pcs:[], tasks:[['Протирка фасадной части стойки','День'],['Очистка рабочих мониторов и кассовой зоны','Ночь'],['Наполнение витрин стаканчиками и вилками','Любая'],['Проверка и замена мешков для мусора','Любая']]},
+  {name:'7. Фуд-зона / Холодильники', pcs:[], tasks:[['Протирка стекол и полок холодильников','Ночь'],['Ротация товара по срокам годности','День'],['Выкладка снеков лицевой стороной','Любая'],['Влажная мойка микроволновой печи','Ночь']]},
+  {name:'8. Санузел / Тех. помещение', pcs:[], tasks:[['Пополнение мыла, бумаги и полотенец','Любая'],['Полная дезинфекция сантехники и зеркал','Ночь'],['Очистка плитки и дверных полотен','День'],['Влажная уборка пола с химсредством','Любая']]},
+  {name:'9. Входная группа / Улица', pcs:[], tasks:[['Мойка стекол и надписей на входной двери','День'],['Очистка ручек и петель','Любая'],['Вытряхивание придверных ковриков','Ночь'],['Заправка аромадиффузоров в зале','День']]}
 ];
-
-const week = [
-  ['Пн', 'Полы, стеклянные двери', 'Быстрый старт недели'],
-  ['Вт', 'Рабочие места, пыль', 'Тихая уборка без отвлечений'],
-  ['Ср', 'Кухня, техника, холодильник', 'Проверить расходники'],
-  ['Чт', 'Санузлы, зеркала, диспенсеры', 'Контроль качества'],
-  ['Пт', 'Генеральная зона входа', 'Финальный обход'],
-  ['Сб', 'Глубокая уборка', 'По необходимости'],
-  ['Вс', 'Резервный день', 'Только заявки']
-];
-
-const rooms = [
-  ['Входная зона', 'Сегодня в работе', 78],
-  ['Кухня', 'Нужна проверка после обеда', 52],
-  ['Переговорные', 'Плановый обход', 64],
-  ['Санузлы', 'Критичная зона контроля', 86]
-];
-
-const state = {
-  tasks: JSON.parse(localStorage.getItem('baza-cleaning-tasks') || 'null') || initialTasks
-};
-
-function save() {
-  localStorage.setItem('baza-cleaning-tasks', JSON.stringify(state.tasks));
-}
-
-function todayName() {
-  return new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-}
-
-function completion() {
-  if (!state.tasks.length) return 0;
-  return Math.round((state.tasks.filter(task => task.done).length / state.tasks.length) * 100);
-}
-
-function renderTask(task) {
-  return `
-    <article class="task-card ${task.done ? 'done' : ''}" data-task-id="${task.id}">
-      <button class="check" aria-label="Отметить задачу">✓</button>
-      <div>
-        <p class="task-title">${task.title}</p>
-        <p class="task-meta">${task.time} · ${task.zone}</p>
-      </div>
-      <span class="tag">${task.done ? 'Готово' : 'В работе'}</span>
-    </article>
-  `;
-}
-
-function render() {
-  const doneCount = state.tasks.filter(task => task.done).length;
-  const progress = completion();
-  const activeDay = (new Date().getDay() + 6) % 7;
-
-  root.innerHTML = `
-    <main class="app-shell">
-      <header class="topbar">
-        <div class="brand">
-          <div class="logo">BZ</div>
-          <div>
-            <p class="kicker">BAZA Cleaning</p>
-            <h1>График уборки</h1>
-          </div>
-        </div>
-        <div class="status-pill"><span class="status-dot"></span> Сайт опубликован через GitHub Pages</div>
-      </header>
-
-      <section class="hero">
-        <div class="hero-main">
-          <div class="hero-content">
-            <p class="eyebrow">${todayName()}</p>
-            <h1>Чистый график для команды, объектов и ежедневного контроля</h1>
-            <p>Планируйте уборку по зонам, отмечайте выполненные задачи и держите качество под контролем без таблиц и хаоса в переписках.</p>
-            <div class="hero-actions">
-              <button class="btn" id="complete-next">Закрыть следующую задачу</button>
-              <button class="btn secondary" id="reset-day">Сбросить день</button>
-            </div>
-          </div>
-          <div class="metrics">
-            <div class="metric-card"><p class="metric-value">${progress}%</p><p class="metric-label">готовность дня</p></div>
-            <div class="metric-card"><p class="metric-value">${doneCount}/${state.tasks.length}</p><p class="metric-label">задач закрыто</p></div>
-            <div class="metric-card"><p class="metric-value">4</p><p class="metric-label">зоны контроля</p></div>
-            <div class="metric-card"><p class="metric-value">7</p><p class="metric-label">дней в плане</p></div>
-          </div>
-        </div>
-
-        <aside class="panel">
-          <h2>Сегодня</h2>
-          <div class="today-list">${state.tasks.map(renderTask).join('')}</div>
-        </aside>
-      </section>
-
-      <section class="grid">
-        <div class="panel span-8">
-          <h2>Недельный план</h2>
-          <div class="week-grid">
-            ${week.map((day, index) => `
-              <article class="day-card ${index === activeDay ? 'active' : ''}">
-                <p class="day-name">${day[0]}</p>
-                <p class="day-task">${day[1]}</p>
-                <p class="day-note">${day[2]}</p>
-              </article>
-            `).join('')}
-          </div>
-        </div>
-
-        <aside class="panel span-4">
-          <h2>Зоны</h2>
-          <div class="room-list">
-            ${rooms.map(room => `
-              <div class="room">
-                <div><strong>${room[0]}</strong><p>${room[1]}</p></div>
-                <div class="progress" aria-label="Готовность ${room[2]}%"><span style="width: ${room[2]}%"></span></div>
-              </div>
-            `).join('')}
-          </div>
-        </aside>
-
-        <section class="panel span-12">
-          <h2>Добавить задачу</h2>
-          <form class="form" id="task-form">
-            <input class="input" name="title" placeholder="Что нужно убрать" required />
-            <select class="select" name="zone">
-              <option>1 этаж</option>
-              <option>2 этаж</option>
-              <option>Общее</option>
-              <option>Все этажи</option>
-            </select>
-            <input class="input" name="time" type="time" value="12:00" />
-            <button class="btn" type="submit">Добавить в график</button>
-          </form>
-        </section>
-      </section>
-
-      <footer class="footer">EVGENIIUNRU/baza-cleaning · статический сайт для GitHub Pages</footer>
-    </main>
-  `;
-
-  bindEvents();
-}
-
-function bindEvents() {
-  document.querySelectorAll('.task-card .check').forEach(button => {
-    button.addEventListener('click', event => {
-      const card = event.currentTarget.closest('.task-card');
-      const task = state.tasks.find(item => item.id === card.dataset.taskId);
-      task.done = !task.done;
-      save();
-      render();
-    });
-  });
-
-  document.getElementById('complete-next').addEventListener('click', () => {
-    const task = state.tasks.find(item => !item.done);
-    if (task) task.done = true;
-    save();
-    render();
-  });
-
-  document.getElementById('reset-day').addEventListener('click', () => {
-    state.tasks = state.tasks.map(task => ({ ...task, done: false }));
-    save();
-    render();
-  });
-
-  document.getElementById('task-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    state.tasks.push({
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-      title: form.get('title').toString().trim(),
-      zone: form.get('zone').toString(),
-      time: form.get('time').toString() || '12:00',
-      done: false
-    });
-    save();
-    render();
-  });
-}
-
+const seatPositions = {1:[70,90],2:[150,90],3:[90,250],4:[170,250],5:[250,250],6:[330,250],7:[90,350],8:[170,350],9:[250,350],10:[360,350],11:[440,350],12:[520,350],13:[90,470],14:[170,470],15:[250,470],16:[330,470],17:[410,470],18:[490,470],20:[600,480],21:[680,480],24:[690,280],25:[770,280],26:[690,380],27:[770,380],28:[850,380],29:[700,620],30:[840,620]};
+const state = JSON.parse(localStorage.getItem('cleanmanager-state') || 'null') || seedState();
+function seedState(){const tasks=[];DAYS.forEach((day,di)=>ZONES.forEach(zone=>zone.tasks.forEach((task,ti)=>tasks.push({id:`${day}-${zone.name}-${ti}`,zone:zone.name,title:task[0],shift:task[1],day,completed:false,adminName:'',comment:''}))));const seats=[];ZONES.flatMap(z=>z.pcs).forEach(pcNumber=>seats.push({pcNumber,isCleaned:false,cleanedBy:''}));return{view:'shift',day:currentDay(),mode:'cards',adminName:localStorage.getItem('adminName')||'',showAdmin:!localStorage.getItem('adminName'),tasks,seats,commentTask:null,pcModal:false,selectedPc:null}};
+function save(){localStorage.setItem('cleanmanager-state',JSON.stringify(state));if(state.adminName)localStorage.setItem('adminName',state.adminName)}
+function currentDay(){return ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][new Date().getDay()]}
+function currentShift(){const h=new Date().getHours();return h>=10&&h<22?'День':'Ночь'}
+function icon(name){const map={check:'✓',circle:'○',user:'👤',map:'▦',tasks:'☑',pc:'▣',close:'×',msg:'✎',next:'›'};return map[name]||''}
+function relevant(task){return task.shift==='Любая'||task.shift===currentShift()}
+function zoneShort(name){return name.split(' ').slice(1).join(' ')}
+function progress(tasks){return Math.round((tasks.filter(t=>t.completed).length/(tasks.length||1))*100)}
+function taskById(id){return state.tasks.find(t=>t.id===id)}
+function seatByPc(pc){return state.seats.find(s=>s.pcNumber===pc)}
+function zoneByPc(pc){return ZONES.find(z=>z.pcs.includes(pc))?.name||'2. Оперативный зал (ПК 3-21)'}
+function toggleTask(id){const task=taskById(id);if(!task)return;if(!state.adminName){state.showAdmin=true;return render()}task.completed=!task.completed;task.adminName=task.completed?state.adminName:'';save();render()}
+function toggleSeat(pc){const seat=seatByPc(pc);if(!seat)return;if(!state.adminName){state.showAdmin=true;return render()}seat.isCleaned=!seat.isCleaned;seat.cleanedBy=seat.isCleaned?state.adminName:'';save();render()}
+function completePc(pc,withTasks=true){const seat=seatByPc(pc);if(!seat)return;if(!state.adminName){state.showAdmin=true;return render()}seat.isCleaned=true;seat.cleanedBy=state.adminName;if(withTasks){state.tasks.filter(t=>t.zone===zoneByPc(pc)&&t.day===currentDay()&&relevant(t)).forEach(t=>{t.completed=true;t.adminName=state.adminName})}state.selectedPc=null;save();render()}
+function setView(view){state.view=view;save();render()}
+function setDay(day){state.day=day;save();render()}
+function resetData(){if(!confirm('Это сбросит все статусы уборки. Продолжить?'))return;const fresh=seedState();Object.assign(state,fresh,{adminName:state.adminName,showAdmin:false});save();render()}
+function render(){root.innerHTML=`<main class="app"><header class="top"><div class="brand"><div class="brand-icon">${icon('tasks')}</div><div><h1>CleanManager Pro</h1><p>Контроль готовности к выходным дням</p></div></div><nav class="tabs">${['shift','tasks','map','employees'].map(v=>`<button class="tab ${state.view===v?'active':''}" data-view="${v}">${v==='shift'?'Моя смена':v==='tasks'?'Все Задачи':v==='map'?'Карта ПК':'Сотрудники'}</button>`).join('')}</nav></header>${state.view==='shift'?renderShift():state.view==='tasks'?renderTasks():state.view==='map'?renderMap():renderEmployees()}${renderMobile()}${state.showAdmin?renderAdminModal():''}${state.commentTask?renderCommentModal():''}${state.pcModal?renderPcModal():''}${state.selectedPc?renderPcTaskModal():''}</main>`;bind()}
+function renderShift(){const day=currentDay(),shift=currentShift();return`<section class="panel"><div class="panel-head"><div><h2>Задачи на смену</h2><div class="badges"><span class="badge slate">${day}</span><span class="badge ${shift==='День'?'day':'night'}">${shift} ${shift==='День'?'10:00-22:00':'22:00-10:00'}</span></div></div><button class="close" data-reset>Сбросить</button></div><div class="shift-grid">${ZONES.map(zone=>{const tasks=state.tasks.filter(t=>t.zone===zone.name&&t.day===day&&relevant(t));const pending=tasks.filter(t=>!t.completed);const dirty=zone.pcs.map(seatByPc).filter(Boolean).filter(s=>!s.isCleaned);if(!tasks.length&&!dirty.length)return'';return`<article class="zone-card"><h3>${zoneShort(zone.name)}</h3>${dirty.length?`<span class="label">Грязные ПК:</span><div class="pc-list">${dirty.map(s=>`<button class="pc-chip" data-select-pc="${s.pcNumber}">${s.pcNumber}</button>`).join('')}</div>`:''}<span class="label">Задачи смены:</span><div class="task-list">${pending.length?pending.map(t=>`<button class="task-row" data-task="${t.id}"><span class="dot ${t.shift==='Ночь'?'night':''}"></span><span>${t.title}</span></button>`).join(''):`<div class="done-box">${icon('check')} Все задачи сделаны</div>`}</div></article>`}).join('')}</div></section>`}
+function renderTasks(){const dayTasks=state.tasks.filter(t=>t.day===state.day);return`<section><div class="toolbar"><div class="day-tabs">${DAYS.map(d=>`<button class="day-btn ${state.day===d?'active':''}" data-day="${d}">${d}</button>`).join('')}</div><div class="mode-tabs"><button class="mode-btn ${state.mode==='cards'?'active':''}" data-mode="cards">Канбан</button><button class="mode-btn ${state.mode==='table'?'active':''}" data-mode="table">Отчет 7 дней</button></div><div class="progress-card"><div><span>Прогресс дня</span><strong>${progress(dayTasks)}%</strong></div><div class="progress-ring" style="--p:${progress(dayTasks)}%"></div></div></div>${state.mode==='cards'?renderKanban(dayTasks):renderTable()}</section>`}
+function renderKanban(dayTasks){return`<div class="kanban">${ZONES.map(zone=>{const tasks=dayTasks.filter(t=>t.zone===zone.name);if(!tasks.length)return'';return`<article class="task-card"><h3>${zoneShort(zone.name)}</h3>${tasks.map(t=>`<button class="task-item ${t.completed?'completed':''}" data-task="${t.id}"><span class="circle">${icon('check')}</span><span><b>${t.title}</b><br><small>${t.shift} · ${t.completed?(t.adminName||'Готово'):'Ожидает'}</small></span><span class="comment ${t.comment?'has':''}" data-comment="${t.id}">${icon('msg')}</span></button>`).join('')}</article>`}).join('')}</div>`}
+function renderTable(){return`<section class="panel"><h2>Отчет за 7 дней</h2><table class="table"><thead><tr><th>День</th><th>Зона</th><th>Задача</th><th>Смена</th><th>Статус</th><th>Админ</th></tr></thead><tbody>${state.tasks.map(t=>`<tr><td>${t.day}</td><td>${zoneShort(t.zone)}</td><td>${t.title}</td><td>${t.shift}</td><td>${t.completed?'Готово':'Ожидает'}</td><td>${t.adminName||'—'}</td></tr>`).join('')}</tbody></table></section>`}
+function renderMap(){return`<section class="panel map-panel"><div class="panel-head"><div><h2 style="color:white">Карта компьютерного клуба</h2><p class="muted">Нажмите на ПК, чтобы отметить уборку и закрыть задачи зоны</p></div><button class="tab active" data-pc-modal>Выбор готовых ПК</button></div><div class="map-wrap"><div class="map-zone" style="left:40px;top:40px;width:190px;height:130px"></div><div class="room-label" style="left:70px;top:20px">Логово</div><div class="map-zone" style="left:40px;top:210px;width:690px;height:370px"></div><div class="room-label" style="left:300px;top:190px">Оперативный зал</div><div class="map-zone" style="left:650px;top:220px;width:280px;height:240px"></div><div class="room-label" style="left:710px;top:200px">Командный штаб</div><div class="map-zone" style="left:650px;top:590px;width:280px;height:150px"></div><div class="room-label" style="left:735px;top:570px">Капсулы</div><div class="room-label" style="left:360px;top:55px">Стойка администратора</div>${state.seats.map(s=>{const p=seatPositions[s.pcNumber]||[20,20];return`<button class="seat ${s.isCleaned?'clean':''}" style="left:${p[0]}px;top:${p[1]}px" data-select-pc="${s.pcNumber}"><small>ПК</small>${s.pcNumber}</button>`}).join('')}</div></section>`}
+function renderEmployees(){const stats=TEAM.map(name=>{const done=state.tasks.filter(t=>t.adminName===name&&t.completed).length;const percent=Math.round(done/30*100);return{name,done,percent}});return`<section class="panel"><div class="panel-head"><div><h2>Эффективность команды</h2><p class="muted">План: 30 выполненных задач на сотрудника</p></div></div><div class="employees">${stats.map(s=>`<article class="employee"><div class="employee-head"><div style="display:flex;gap:16px;align-items:center"><div class="avatar">${icon('user')}</div><div><h3>${s.name}</h3><p class="muted">Выполнено задач: ${s.done} / 30</p></div></div><div class="percent ${s.percent>=100?'good':''}">${s.percent}%</div></div><div class="bar"><span class="${s.percent>=100?'good':''}" style="width:${Math.min(s.percent,100)}%"></span></div><p class="muted" style="margin-top:14px;text-align:center;font-size:11px;text-transform:uppercase;font-weight:900">${s.percent>=100?'Молодец! Премия ждет!':'Дотяните до 100% для премии'}</p></article>`).join('')}</div></section>`}
+function renderAdminModal(){return`<div class="modal-backdrop"><div class="modal"><h2>Представьтесь</h2><p class="muted">Выберите свое имя для работы в системе</p><div class="name-grid">${TEAM.map(n=>`<button class="name-btn" data-name="${n}">${n}<span>${icon('next')}</span></button>`).join('')}</div><input class="input" id="manual-name" placeholder="Ваше имя..." value="${state.adminName}"><br><br><button class="primary" data-manual-login>Войти</button></div></div>`}
+function renderCommentModal(){const t=taskById(state.commentTask);return`<div class="modal-backdrop"><div class="modal" style="text-align:left"><div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Комментарий</span><button class="close" data-close-comment>${icon('close')}</button></div><h2>${t?.title||''}</h2><textarea class="input" id="comment-text" style="height:120px;resize:vertical">${t?.comment||''}</textarea><br><br><button class="primary" data-save-comment>Сохранить</button></div></div>`}
+function renderPcModal(){return`<div class="modal-backdrop"><div class="modal" style="width:min(820px,100%);text-align:left"><div class="panel-head"><div><h2>Выбор готовых ПК</h2><p class="muted">Быстрая отметка очищенных мест</p></div><button class="close" data-close-pc>${icon('close')}</button></div><div class="pc-modal-grid">${state.seats.map(s=>`<button class="pc-button ${s.isCleaned?'clean':''}" data-select-pc="${s.pcNumber}">${s.pcNumber}${s.isCleaned?'<br>✓':''}</button>`).join('')}</div></div></div>`}
+function renderPcTaskModal(){const pc=state.selectedPc, zone=zoneByPc(pc), tasks=state.tasks.filter(t=>t.zone===zone&&t.day===currentDay()&&relevant(t));const pending=tasks.filter(t=>!t.completed);return`<div class="modal-backdrop"><div class="modal" style="text-align:left"><button class="close" style="float:right" data-close-selected>${icon('close')}</button><h2>ПК #${pc}</h2><p class="muted">${currentDay()} · ${zoneShort(zone)} · ${currentShift()}</p><div class="task-list" style="margin:22px 0">${tasks.length?tasks.map(t=>`<button class="task-item ${t.completed?'completed':''}" data-task="${t.id}"><span class="circle">${icon('check')}</span><span>${t.title}<br><small>${t.shift}</small></span></button>`).join(''):'<p class="muted">В вашу смену нет задач для этой зоны.</p>'}</div><button class="primary" data-complete-pc="${pc}">Убрать ПК и выполнить задачи (${pending.length})</button><br><br><button class="name-btn" style="width:100%;justify-content:center" data-only-pc="${pc}">Только отметить ПК</button></div></div>`}
+function renderMobile(){return`<footer class="fixed-mobile"><div class="mobile-tabs">${['shift','tasks','map','employees'].map(v=>`<button class="${state.view===v?'active':''}" data-view="${v}">${v==='shift'?icon('tasks'):v==='tasks'?icon('check'):v==='map'?icon('map'):icon('user')}</button>`).join('')}</div></footer>`}
+function bind(){document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(b.dataset.day));document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;save();render()});document.querySelectorAll('[data-task]').forEach(b=>b.onclick=e=>{if(e.target.dataset.comment)return;toggleTask(b.dataset.task)});document.querySelectorAll('[data-comment]').forEach(b=>b.onclick=e=>{e.stopPropagation();state.commentTask=b.dataset.comment;render()});document.querySelectorAll('[data-select-pc]').forEach(b=>b.onclick=()=>{state.selectedPc=Number(b.dataset.selectPc);render()});document.querySelector('[data-reset]')?.addEventListener('click',resetData);document.querySelector('[data-pc-modal]')?.addEventListener('click',()=>{state.pcModal=true;render()});document.querySelector('[data-close-pc]')?.addEventListener('click',()=>{state.pcModal=false;render()});document.querySelector('[data-close-selected]')?.addEventListener('click',()=>{state.selectedPc=null;render()});document.querySelector('[data-close-comment]')?.addEventListener('click',()=>{state.commentTask=null;render()});document.querySelector('[data-save-comment]')?.addEventListener('click',()=>{const t=taskById(state.commentTask);if(t)t.comment=document.getElementById('comment-text').value;state.commentTask=null;save();render()});document.querySelectorAll('[data-name]').forEach(b=>b.onclick=()=>{state.adminName=b.dataset.name;state.showAdmin=false;save();render()});document.querySelector('[data-manual-login]')?.addEventListener('click',()=>{const v=document.getElementById('manual-name').value.trim();if(v){state.adminName=v;state.showAdmin=false;save();render()}});document.querySelector('[data-complete-pc]')?.addEventListener('click',e=>completePc(Number(e.target.dataset.completePc),true));document.querySelector('[data-only-pc]')?.addEventListener('click',e=>completePc(Number(e.target.dataset.onlyPc),false))}
 render();
